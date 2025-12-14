@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Repository Evaluator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .input-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .score-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        .score-value {
+            font-size: 4em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 20px 0;
+        }
+
+        .rating-badge {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .rating-beginner {
+            background: #ffd700;
+            color: #333;
+        }
+
+        .rating-intermediate {
+            background: #c0c0c0;
+            color: #333;
+        }
+
+        .rating-advanced {
+            background: #ffd700;
+            color: #333;
+        }
+
+        .rating-needs-improvement {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .summary-card, .roadmap-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .summary-card h2, .roadmap-card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .summary-text {
+            font-size: 1.1em;
+            line-height: 1.6;
+            color: #555;
+        }
+
+        .roadmap-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .roadmap-list li {
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            border-radius: 5px;
+            transition: transform 0.2s;
+        }
+
+        .roadmap-list li:hover {
+            transform: translateX(5px);
+            background: #e9ecef;
+        }
+
+        .roadmap-list li::before {
+            content: "✓ ";
+            color: #667eea;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .error {
+            background: #ff6b6b;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .details-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .details-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .metric {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .metric-name {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .metric-score {
+            display: inline-block;
+            padding: 5px 15px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 GitHub Repository Evaluator</h1>
+            <p>Get instant feedback on your repository's quality and a personalized improvement roadmap</p>
+        </div>
+
+        <div class="input-section">
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="repoUrl" 
+                    placeholder="Enter GitHub Repository URL (e.g., https://github.com/username/repo)"
+                    value=""
+                >
+                <button class="btn" onclick="evaluateRepository()">Evaluate</button>
+            </div>
+            <div class="error" id="errorMessage"></div>
+        </div>
+
+        <div class="loading" id="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>Analyzing repository... This may take a moment.</p>
+        </div>
+
+        <div class="results" id="results">
+            <div class="score-card">
+                <h2>Repository Score</h2>
+                <div class="score-value" id="scoreValue">0</div>
+                <div class="rating-badge" id="ratingBadge">-</div>
+            </div>
+
+            <div class="summary-card">
+                <h2>📝 Summary</h2>
+                <div class="summary-text" id="summaryText"></div>
+            </div>
+
+            <div class="roadmap-card">
+                <h2>🗺️ Personalized Roadmap</h2>
+                <ul class="roadmap-list" id="roadmapList"></ul>
+            </div>
+
+            <div class="details-section" id="detailsSection" style="display: none;">
+                <h2>📊 Detailed Metrics</h2>
+                <div id="detailsContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+
+        async function evaluateRepository() {
+            const url = document.getElementById('repoUrl').value.trim();
+            const errorDiv = document.getElementById('errorMessage');
+            const loadingDiv = document.getElementById('loading');
+            const resultsDiv = document.getElementById('results');
+            
+            // Reset UI
+            errorDiv.classList.remove('show');
+            errorDiv.textContent = '';
+            resultsDiv.classList.remove('show');
+            loadingDiv.style.display = 'none';
+
+            // Validate input
+            if (!url) {
+                showError('Please enter a GitHub repository URL');
+                return;
+            }
+
+            if (!url.includes('github.com')) {
+                showError('Please enter a valid GitHub repository URL');
+                return;
+            }
+
+            // Show loading
+            loadingDiv.style.display = 'block';
+
+            try {
+                const response = await fetch(`${API_URL}/evaluate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Failed to evaluate repository');
+                }
+
+                const data = await response.json();
+                displayResults(data);
+
+            } catch (error) {
+                if (error.message.includes('fetch') || error.message.includes('Failed to fetch')) {
+                    showError('Cannot connect to the backend server. Please make sure the server is running on http://localhost:8000');
+                } else {
+                    showError(`Error: ${error.message}`);
+                }
+            } finally {
+                loadingDiv.style.display = 'none';
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+        }
+
+        function displayResults(data) {
+            // Display score
+            document.getElementById('scoreValue').textContent = data.score;
+            
+            // Display rating
+            const ratingBadge = document.getElementById('ratingBadge');
+            ratingBadge.textContent = data.rating;
+            ratingBadge.className = 'rating-badge rating-' + data.rating.toLowerCase().replace(' ', '-');
+
+            // Display summary
+            document.getElementById('summaryText').textContent = data.summary;
+
+            // Display roadmap
+            const roadmapList = document.getElementById('roadmapList');
+            roadmapList.innerHTML = '';
+            data.roadmap.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                roadmapList.appendChild(li);
+            });
+
+            // Display details (optional, can be expanded)
+            if (data.details) {
+                const detailsContent = document.getElementById('detailsContent');
+                detailsContent.innerHTML = '';
+                
+                const metrics = ['structure', 'documentation', 'code_quality', 'testing', 'commits', 'version_control', 'real_world_applicability'];
+                metrics.forEach(metric => {
+                    if (data.details[metric]) {
+                        const metricDiv = document.createElement('div');
+                        metricDiv.className = 'metric';
+                        const score = data.details[metric].score || 0;
+                        metricDiv.innerHTML = `
+                            <div class="metric-name">
+                                ${metric.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                                <span class="metric-score">${score}/100</span>
+                            </div>
+                        `;
+                        detailsContent.appendChild(metricDiv);
+                    }
+                });
+            }
+
+            // Show results
+            document.getElementById('results').classList.add('show');
+        }
+
+        // Allow Enter key to submit
+        document.getElementById('repoUrl').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                evaluateRepository();
+            }
+        });
+    </script>
+</body>
+</html>
+
